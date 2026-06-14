@@ -1,22 +1,5 @@
-# Aggregated Python dependencies for the full project.
-# Covers ingestion, Spark jobs, alert-engine, and tests.
+#Tổng hợp toàn bộ các thư viện dùng trong dự án
 
-# ── Ingestion ─────────────────────────────────────────────────
-aiohttp==3.9.1
-asyncio-throttle==1.0.2
-confluent-kafka==2.3.0
-python-dotenv==1.0.0
-requests==2.31.0
-websockets==12.0
-apscheduler==3.10.4
-
-# ── Spark / data processing ──────────────────────────────────
-delta-spark==3.2.0
-numpy==1.24.4
-pandas==2.0.3
-pyarrow==14.0.2
-pyspark==3.5.2
-
-# ── Alert engine / API ───────────────────────────────────────
-requests==2.31.0
-
+-r infra/docker/requirements/ingestion.txt
+-r infra/docker/requirements/spark.txt
+-r infra/docker/requirements/telegram-consumer.txt
