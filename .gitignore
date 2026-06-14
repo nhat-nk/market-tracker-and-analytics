@@ -1,32 +1,25 @@
 # Environments
 .env
 venv/
+.venv/
 __pycache__/
-.idea/
-.vscode/
+*.pyc
+*.pyo
 
 # Data & Logs
 data/
 logs/
 *.csv
 *.parquet
-*.log
-*.sqlite3
-
-# Python
-*.pyc
-*.pyo
+*.json
+spark-warehouse/
+metastore_db/
+derby.log
 .pytest_cache/
 htmlcov/
 .coverage
-.tox/
-build/
-dist/
-*.egg-info/
 
-# MacOS
-.DS_Store
-
-# IDE
-.idea/
+# IDE & OS
 .vscode/
+.idea/
+.DS_Store
