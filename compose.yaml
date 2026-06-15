@@ -3,6 +3,13 @@ x-spark-common:
   build: &id001
     context: .
     dockerfile: infra/docker/dockerfiles/spark.Dockerfile
+  depends_on:
+    kafka:
+      condition: service_healthy
+    minio:
+      condition: service_started
+  networks: &id003
+    - crypto-net
   environment: &id004
     KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     S3_ENDPOINT: http://minio:9000
@@ -16,13 +23,6 @@ x-spark-common:
     PYTHONPATH: /opt/spark/work-dir/spark:/opt/spark/work-dir
   volumes: &id002
     - ./services/spark:/opt/spark/work-dir/spark
-  depends_on:
-    kafka:
-      condition: service_healthy
-    minio:
-      condition: service_started
-  networks: &id003
-    - crypto-net
 services:
   kafka:
     image: confluentinc/cp-kafka:7.7.1
@@ -91,11 +91,14 @@ services:
     depends_on:
       minio:
         condition: service_started
-    entrypoint: '/bin/sh -c " sleep 5; /usr/bin/mc config host add myminio http://minio:9000
-      admin password; /usr/bin/mc mb myminio/crypto-lake || true; /usr/bin/mc mb myminio/checkpoints
-      || true; exit 0; "
-
-      '
+    entrypoint: >
+      /bin/sh -c "
+      sleep 5;
+      /usr/bin/mc config host add myminio http://minio:9000 admin password;
+      /usr/bin/mc mb myminio/crypto-lake || true;
+      /usr/bin/mc mb myminio/checkpoints || true;
+      exit 0;
+      "
     networks:
       - crypto-net
   mongodb:
@@ -219,13 +222,16 @@ services:
     networks:
       - crypto-net
     container_name: crypto-spark-unified
-    command: '/opt/spark/bin/spark-submit --master spark://spark-master:7077 --conf
-      "spark.driver.memory=512m" --conf "spark.executor.memory=1g" --conf "spark.executor.cores=2"
-      --conf "spark.sql.shuffle.partitions=4" --conf "spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension"
+    command: >
+      /opt/spark/bin/spark-submit 
+      --master spark://spark-master:7077 
+      --conf "spark.driver.memory=512m" 
+      --conf "spark.executor.memory=1g" 
+      --conf "spark.executor.cores=2"
+      --conf "spark.sql.shuffle.partitions=4" 
+      --conf "spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension"
       --conf "spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog"
       spark/jobs/unified_streaming.py
-
-      '
     deploy:
       resources:
         limits:
@@ -239,18 +245,15 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
-    command: 'bash -c " echo ''Creating Kafka topics...'' && kafka-topics --bootstrap-server
-      kafka:29092 --create --if-not-exists --topic raw-crypto-ticks --partitions 5
-      --replication-factor 1 && kafka-topics --bootstrap-server kafka:29092 --create
-      --if-not-exists --topic raw-ohlcv --partitions 5 --replication-factor 1 && kafka-topics
-      --bootstrap-server kafka:29092 --create --if-not-exists --topic raw-orderbook
-      --partitions 5 --replication-factor 1 && kafka-topics --bootstrap-server kafka:29092
-      --create --if-not-exists --topic processed-signals --partitions 5 --replication-factor
-      1 && kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic
-      alert-events --partitions 5 --replication-factor 1 && echo ''Kafka topics created.''
+    command: >
+      bash -c "
+      echo 'Creating Kafka topics...' &&
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic raw-crypto-ticks --partitions 5 --replication-factor 1 &&
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic raw-ohlcv --partitions 5 --replication-factor 1 &&
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic raw-orderbook --partitions 5 --replication-factor 1 &&
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic alert-events --partitions 5 --replication-factor 1 &&
+      echo 'Kafka topics created.'
       "
-
-      '
     networks:
       - crypto-net
   ingestion-service:
