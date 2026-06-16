@@ -24,6 +24,7 @@ import threading
 import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from typing import List, Optional
 
 logger = logging.getLogger("StartupBackfill")
 
@@ -38,7 +39,7 @@ HEARTBEAT_INTERVAL = int(os.getenv("HEARTBEAT_INTERVAL", "60"))
 MAX_BACKFILL_HOURS = int(os.getenv("MAX_BACKFILL_HOURS", "48"))
 
 
-def read_last_active_timestamp() -> datetime | None:
+def read_last_active_timestamp() -> Optional[datetime]:
     """Read the last active timestamp from the marker file."""
     try:
         with open(MARKER_FILE, "r") as f:
@@ -51,7 +52,7 @@ def read_last_active_timestamp() -> datetime | None:
         return None
 
 
-def write_last_active_timestamp(dt: datetime | None = None):
+def write_last_active_timestamp(dt: Optional[datetime] = None):
     """Write the current UTC timestamp to the marker file."""
     if dt is None:
         dt = datetime.now(tz=timezone.utc)
@@ -71,7 +72,7 @@ class HeartbeatWriter:
 
     def __init__(self):
         self._stop_event = threading.Event()
-        self._thread: threading.Thread | None = None
+        self._thread: Optional[threading.Thread] = None
 
     def start(self):
         """Start the heartbeat writer in a daemon thread."""
@@ -94,7 +95,7 @@ class HeartbeatWriter:
             self._stop_event.wait(timeout=HEARTBEAT_INTERVAL)
 
 
-async def run_startup_backfill(symbols: list[str], interval: str = "1m") -> int:
+async def run_startup_backfill(symbols: List[str], interval: str = "1m") -> int:
     """
     Detect the gap between last active timestamp and now, then backfill
     using Binance REST API → Kafka.

@@ -197,7 +197,7 @@ class BinanceWebSocketProducer:
             parsed = parse_trade_event(raw)
             topic  = TOPICS["raw_ticks"]
             key    = raw.get("s", "UNKNOWN")
-        elif event_type == "bookTicker" or "b" in raw and "a" in raw and "s" in raw:
+        elif event_type == "bookTicker" or ("b" in raw and "a" in raw and "s" in raw):
             parsed = parse_book_ticker_event(raw)
             topic  = TOPICS["raw_orderbook"]
             key    = raw.get("s", "UNKNOWN")

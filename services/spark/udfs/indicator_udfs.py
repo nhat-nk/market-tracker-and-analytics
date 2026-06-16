@@ -10,7 +10,7 @@ Custom UDFs và UDAFs cho technical indicators:
 
 import json
 import math
-from typing import Iterator, Optional
+from typing import Optional
 
 import pandas as pd
 from pyspark.sql import functions as F
@@ -18,7 +18,7 @@ from pyspark.sql.types import (
     StringType, DoubleType, BooleanType,
     StructType, StructField,
 )
-from pyspark.sql.functions import udf, pandas_udf, PandasUDFType
+from pyspark.sql.functions import udf, pandas_udf
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

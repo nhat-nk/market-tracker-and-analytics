@@ -19,7 +19,8 @@ import time
 
 from pyspark.sql import SparkSession, DataFrame, Window
 from pyspark.sql import functions as F
-from pyspark.sql.types import StringType, DoubleType, BooleanType
+from pyspark.sql.types import StringType, DoubleType, BooleanType, StructType, StructField
+from typing import Optional
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
@@ -60,7 +61,7 @@ INDICATOR_HISTORY_ROWS = 100
 # Set once in main(). Alerts are only evaluated for data with
 # window_start >= this value so that backfilled (historical) data does NOT
 # trigger notifications.
-PIPELINE_START_TIME: datetime | None = None
+PIPELINE_START_TIME: Optional[datetime] = None
 
 
 def _load_history(spark: SparkSession, new_df: DataFrame) -> DataFrame:
@@ -346,7 +347,7 @@ def transform_gold(silver_df: DataFrame, spark: SparkSession) -> DataFrame:
         all_frames.append(agg)
 
     if not all_frames:
-        return spark.createDataFrame([], all_frames[0].schema) if all_frames else silver_df
+        return silver_df
 
     gold_df = reduce(DataFrame.unionByName, all_frames)
 
@@ -474,10 +475,10 @@ def evaluate_alerts(gold_df: DataFrame, spark: SparkSession) -> DataFrame:
         )
     except Exception as exc:
         logger.warning("Could not load alert rules from MongoDB: %s", exc)
-        return spark.createDataFrame([], "alert_id STRING")
+        return spark.createDataFrame([], StructType([StructField("alert_id", StringType(), True)]))
 
     if rules_df.isEmpty():
-        return spark.createDataFrame([], "alert_id STRING")
+        return spark.createDataFrame([], StructType([StructField("alert_id", StringType(), True)]))
 
     # ── Load previous Gold row for crosses_above / crosses_below ──────────
     try:
@@ -688,7 +689,7 @@ def process_batch(batch_df: DataFrame, batch_id: int):
             realtime_gold = gold_df
             if PIPELINE_START_TIME is not None:
                 realtime_gold = gold_df.filter(
-                    F.col("window_start") >= F.lit(PIPELINE_START_TIME)
+                    F.col("window_start") >= F.lit(PIPELINE_START_TIME).cast("timestamp")
                 )
 
             try:
