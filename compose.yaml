@@ -96,7 +96,6 @@ services:
       sleep 5;
       /usr/bin/mc config host add myminio http://minio:9000 admin password;
       /usr/bin/mc mb myminio/crypto-lake || true;
-      /usr/bin/mc mb myminio/checkpoints || true;
       exit 0;
       "
     networks:
@@ -218,6 +217,8 @@ services:
       minio-init:
         condition: service_completed_successfully
       spark-master:
+        condition: service_healthy
+      mongodb:
         condition: service_healthy
     networks:
       - crypto-net
