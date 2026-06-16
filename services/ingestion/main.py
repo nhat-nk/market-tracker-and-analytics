@@ -29,6 +29,7 @@ from ingestion.startup_backfill import (
     write_last_active_timestamp,
     HeartbeatWriter,
 )
+from ingestion.kafka_config import SUPPORTED_SYMBOLS
 
 logging.basicConfig(
     level=logging.INFO,
@@ -36,8 +37,6 @@ logging.basicConfig(
     datefmt="%Y-%m-%dT%H:%M:%S",
 )
 logger = logging.getLogger("IngestionService")
-
-DEFAULT_SYMBOLS = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT"]
 
 
 async def main():
@@ -47,7 +46,7 @@ async def main():
     # Detect the gap since last shutdown and backfill missing data
     logger.info("Phase 1/3: Running startup backfill to fill any data gaps...")
     backfilled = await run_startup_backfill(
-        symbols=DEFAULT_SYMBOLS,
+        symbols=SUPPORTED_SYMBOLS,
         interval="1m",
     )
     if backfilled > 0:
@@ -69,7 +68,7 @@ async def main():
     logger.info("APScheduler started with %d jobs.", len(scheduler.get_jobs()))
 
     # ── Step 4: Start WebSocket producer ─────────────────────────────────────
-    producer = BinanceWebSocketProducer(symbols=DEFAULT_SYMBOLS, interval="1m")
+    producer = BinanceWebSocketProducer(symbols=SUPPORTED_SYMBOLS, interval="1m")
 
     # Graceful shutdown
     loop = asyncio.get_running_loop()
@@ -91,7 +90,7 @@ async def main():
             except Exception:
                 pass
 
-    logger.info("Phase 2/3: Starting WebSocket producer for %s...", DEFAULT_SYMBOLS)
+    logger.info("Phase 2/3: Starting WebSocket producer for %s...", SUPPORTED_SYMBOLS)
     await producer.run()
 
     # Cleanup

@@ -26,18 +26,12 @@ TOPICS = {
     "raw_ticks":        "raw-crypto-ticks",        # WebSocket tick data (real-time)    dữ liệu real-time
     "raw_ohlcv":        "raw-ohlcv",               # 1-min OHLCV candles    dữ liệu candle
     "raw_orderbook":    "raw-orderbook",            # Order book snapshots
-    "processed_signals":"processed-signals",        # Processed trading signals
     "alert_events":     "alert-events",             # Alert trigger events
 }
 
 # Supported trading pairs
-SUPPORTED_SYMBOLS: List[str] = [
-    "BTCUSDT",
-    "ETHUSDT",
-    "BNBUSDT",
-    "SOLUSDT",
-    "XRPUSDT",
-]
+_raw_symbols = os.getenv("ACTIVE_SYMBOLS", "BTCUSDT,ETHUSDT,BNBUSDT,SOLUSDT,XRPUSDT")
+SUPPORTED_SYMBOLS: List[str] = [s.strip().upper() for s in _raw_symbols.split(",") if s.strip()]
 
 # ─────────────────────────────────────────────
 # Producer Configuration

@@ -56,9 +56,11 @@ def run_historical_backfill():
         end_date.strftime("%Y-%m-%d"),
     )
 
+    from ingestion.kafka_config import SUPPORTED_SYMBOLS
+
     try:
         producer = BinanceRESTProducer(
-            symbols=["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT"],
+            symbols=SUPPORTED_SYMBOLS,
             interval="1m",
             start_date=start_date,
             end_date=end_date,
