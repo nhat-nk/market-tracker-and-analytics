@@ -1,2 +1,3 @@
+# infra/docker/requirements/telegram-consumer.txt
 confluent-kafka==2.3.0
 requests==2.31.0

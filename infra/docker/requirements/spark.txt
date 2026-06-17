@@ -1,23 +1,14 @@
-# docker/requirements.spark.txt
-# PySpark job dependencies (JARs are downloaded separately in Dockerfile)
+# infra/docker/requirements/spark.txt
+# Python-side dependencies for PySpark jobs
+# JARs (Delta, Kafka, MongoDB connector, Hadoop-AWS) are downloaded in spark.Dockerfile
 
 pyspark==3.5.2
 delta-spark==3.2.0
 
-# Kafka producer (used in ingestion scripts imported by Spark)
-confluent-kafka==2.3.0
-
-# MongoDB connector Python side
+# MongoDB: pymongo used directly in unified_streaming.py for cooldown updates
 pymongo==4.6.1
-motor==3.4.0
 
 # Data processing
 pandas==2.0.3
-numpy==1.24.4
-pyarrow==14.0.2
-# pandas-ta (technical-analysis helpers) removed from Spark image requirements
-# Install locally or add a specific, compatible wheel if required for your environment
-
-# Utilities
-python-dotenv==1.0.0
-requests==2.31.0
+# pyarrow is required by Spark for Arrow-optimized pandas UDFs (pandas_udf)
+pyarrow==14.0.2

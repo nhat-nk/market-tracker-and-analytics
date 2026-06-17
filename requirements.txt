@@ -1,5 +1,8 @@
-#Tổng hợp toàn bộ các thư viện dùng trong dự án
-
+# Ingestion service (Binance WS/REST → Kafka)
 -r infra/docker/requirements/ingestion.txt
+
+# Spark streaming jobs (Kafka → Bronze/Silver/Gold Delta Lake → MongoDB)
 -r infra/docker/requirements/spark.txt
+
+# Telegram consumer (Kafka alert-events → Telegram Bot)
 -r infra/docker/requirements/telegram-consumer.txt
