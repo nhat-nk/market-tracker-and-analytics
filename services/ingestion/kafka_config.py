@@ -1,10 +1,8 @@
 """
 kafka_config.py #Cấu hình 
-Kafka connection configuration và topic definitions cho Cryptocurrency Analytics Platform.
+Kafka connection configuration và topic definitions
 """
-
 import os
-from dataclasses import dataclass, field
 from typing import Dict, Any, List
 from pathlib import Path
 from dotenv import load_dotenv
@@ -46,32 +44,6 @@ PRODUCER_CONFIG: Dict[str, Any] = {
 }
 
 # ─────────────────────────────────────────────
-# Consumer Configuration (for alert evaluator / test consumer)
-# ─────────────────────────────────────────────
-CONSUMER_CONFIG: Dict[str, Any] = {
-    "bootstrap.servers":       KAFKA_BOOTSTRAP_SERVERS,
-    "group.id":                "crypto-analytics-consumer",
-    "auto.offset.reset":       "earliest",
-    "enable.auto.commit":      False,              # Manual commit for exactly-once
-    "max.poll.interval.ms":    300000,
-    "session.timeout.ms":      45000,
-    "fetch.min.bytes":         1,
-    "fetch.max.wait.ms":       500,
-}
-
-# ─────────────────────────────────────────────
-# Topic Partition Strategy
-# ─────────────────────────────────────────────
-SYMBOL_PARTITION_MAP: Dict[str, int] = {
-    symbol: idx for idx, symbol in enumerate(SUPPORTED_SYMBOLS)
-}
-
-def get_partition_for_symbol(symbol: str) -> int:
-    """Return deterministic partition index for a given symbol.(Trả về chỉ số phân vùng cố định cho một mã (symbol) nhất định)"""
-    return SYMBOL_PARTITION_MAP.get(symbol, hash(symbol) % len(SUPPORTED_SYMBOLS))
-
-
-# ─────────────────────────────────────────────
 # Binance API Settings
 # ─────────────────────────────────────────────
 BINANCE_WS_BASE_URL:   str = "wss://stream.binance.com:9443/ws"
@@ -90,14 +62,6 @@ BINANCE_REST_ENDPOINTS = {
     "exchange_info": "/api/v3/exchangeInfo",
     "order_book":    "/api/v3/depth",
     "ticker_24h":    "/api/v3/ticker/24hr",
-}
-
-# WebSocket stream types
-BINANCE_WS_STREAMS = {
-    "kline":       "{symbol}@kline_{interval}",
-    "trade":       "{symbol}@trade",
-    "book_ticker": "{symbol}@bookTicker",
-    "mini_ticker": "{symbol}@miniTicker",
 }
 
 # Reconnect settings
