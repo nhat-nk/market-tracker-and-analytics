@@ -1,13 +1,11 @@
 """
-jobs/unified_streaming.py
 Unified Streaming Job — Kafka → Bronze → Silver → Gold → Alert (1 Spark driver)
 
-Kiến trúc điều chỉnh: gộp 4 Spark jobs thành 1 foreachBatch pipeline.
-Medallion Architecture vẫn giữ nguyên — Bronze/Silver/Gold layers tồn tại
-đầy đủ trong Delta Lake trên MinIO.
+Gộp 4 Spark jobs thành 1 foreachBatch pipeline.
+Bronze/Silver/Gold layers tồn tại đầy đủ trong Delta Lake trên MinIO.
 
 Chạy:
-    spark-submit spark/jobs/unified_streaming.py
+> spark-submit spark/jobs/unified_streaming.py
 """
 
 import json
@@ -39,7 +37,7 @@ logger = logging.getLogger("UnifiedStreaming")
 # ─────────────────────────────────────────────
 KAFKA_TOPICS      = "raw-ohlcv"
 TRIGGER_INTERVAL  = "2 minutes"
-ALERT_TOPIC       = "alert-events"
+
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
 MONGO_DB  = os.getenv("MONGO_DB",  "crypto_analytics")
@@ -683,10 +681,10 @@ def process_batch(batch_df: DataFrame, batch_id: int):
             except Exception as mongo_exc:
                 logger.warning("Batch %d: Failed to sync Gold to MongoDB: %s", batch_id, mongo_exc)
 
-            # ── Alert Evaluation (only for REAL-TIME data) ────────────────────
+            # ── Push to Kafka for Alert Evaluator ─────────────────────────────────
             # Backfill data (window_start < PIPELINE_START_TIME) is processed
             # through Bronze → Silver → Gold → MongoDB for dashboard display,
-            # but alerts/notifications are suppressed to avoid stale triggers.
+            # but we skip publishing it to Kafka to avoid triggering old alerts.
             global PIPELINE_START_TIME
             realtime_gold = gold_df
             if PIPELINE_START_TIME is not None:
@@ -698,85 +696,33 @@ def process_batch(batch_df: DataFrame, batch_id: int):
                 if realtime_gold.isEmpty():
                     logger.info(
                         "Batch %d: All data is backfill (before %s). "
-                        "Alerts skipped — data saved to dashboard only.",
+                        "Skipped Kafka push.",
                         batch_id,
                         PIPELINE_START_TIME.strftime("%Y-%m-%d %H:%M UTC") if PIPELINE_START_TIME else "N/A",
                     )
                 else:
-                    alert_df = evaluate_alerts(realtime_gold, spark)
-                    if alert_df is not None and "alert_id" in alert_df.columns:
-                        alert_df.cache()
-                        if not alert_df.isEmpty():
-                            alert_count = alert_df.count()
-                            logger.info("Batch %d: %d alerts triggered.", batch_id, alert_count)
-
-                        # Collect rule_ids for cooldown update BEFORE writing
-                        triggered_rules = alert_df.select("rule_id").distinct().collect()
-
-                        # Publish to Kafka
-                        (
-                            alert_df
-                            .select(
-                                F.col("symbol").alias("key"),
-                                F.to_json(F.struct(
-                                    "alert_id", "rule_id", "user_id", "symbol", "timeframe",
-                                    "action", "triggered_at", "close_price",
-                                    "rsi_14", "macd", "volume_ratio", "candle_pattern", "message",
-                                )).alias("value"),
-                            )
-                            .write.format("kafka")
-                            .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP_SERVERS)
-                            .option("topic", ALERT_TOPIC)
-                            .save()
+                    # Publish the real-time gold rows to Kafka topic gold-ohlcv
+                    (
+                        realtime_gold
+                        .select(
+                            F.col("symbol").alias("key"),
+                            F.to_json(F.struct(
+                                "symbol", "timeframe", "window_start", "window_end",
+                                "open", "high", "low", "close", "volume",
+                                "ma7", "ma25", "rsi_14", "macd", "macd_signal",
+                                "bb_upper", "bb_lower", "atr_14", "candle_pattern",
+                                "vwap", "volume_ratio"
+                            )).alias("value")
                         )
-
-                        # Audit trail (Delta)
-                        alert_df.write.format("delta").mode("append") \
-                            .save(delta_path("gold", "alert_events"))
-
-                        # Sync alerts to MongoDB (for Dashboard History)
-                        try:
-                            (
-                                alert_df.write.format("mongodb")
-                                .mode("append")
-                                .option("spark.mongodb.write.connection.uri", MONGO_URI)
-                                .option("spark.mongodb.write.database", MONGO_DB)
-                                .option("spark.mongodb.write.collection", "alert_events")
-                                .save()
-                            )
-                            logger.info("Batch %d: Alerts synced to MongoDB.", batch_id)
-                        except Exception as mongo_exc:
-                            logger.warning("Batch %d: Failed to sync Alerts to MongoDB: %s", batch_id, mongo_exc)
-
-                        # ── Fix #4: Update cooldown in MongoDB alert_rules ────
-                        try:
-                            from pymongo import MongoClient, UpdateOne
-                            mongo_client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
-                            db = mongo_client[MONGO_DB]
-                            now = datetime.now(timezone.utc)
-                            ops = [
-                                UpdateOne(
-                                    {"rule_id": r["rule_id"]},
-                                    {"$set": {"last_triggered_at": now},
-                                     "$inc": {"trigger_count": 1}},
-                                )
-                                for r in triggered_rules
-                            ]
-                            if ops:
-                                result = db["alert_rules"].bulk_write(ops)
-                                logger.info(
-                                    "Batch %d: Updated cooldown for %d rules (%d modified).",
-                                    batch_id, len(ops), result.modified_count,
-                                )
-                            mongo_client.close()
-                        except Exception as cooldown_exc:
-                            logger.warning("Batch %d: Failed to update cooldown: %s", batch_id, cooldown_exc)
-
-                    if alert_df is not None:
-                        alert_df.unpersist()
+                        .write.format("kafka")
+                        .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP_SERVERS)
+                        .option("topic", "gold-ohlcv")
+                        .save()
+                    )
+                    logger.info("Batch %d: Pushed %d records to Kafka gold-ohlcv.", batch_id, realtime_gold.count())
 
             except Exception as exc:
-                logger.warning("Alert evaluation skipped: %s", exc)
+                logger.warning("Batch %d: Failed to push to Kafka: %s", batch_id, exc)
 
         logger.info("Batch %d complete.", batch_id)
 

@@ -252,6 +252,7 @@ services:
       kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic raw-crypto-ticks --partitions 5 --replication-factor 1 &&
       kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic raw-ohlcv --partitions 5 --replication-factor 1 &&
       kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic raw-orderbook --partitions 5 --replication-factor 1 &&
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic gold-ohlcv --partitions 5 --replication-factor 1 &&
       kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic alert-events --partitions 5 --replication-factor 1 &&
       echo 'Kafka topics created.'
       "
@@ -305,6 +306,33 @@ services:
           cpus: '0.1'
         reservations:
           memory: 64M
+    restart: unless-stopped
+    networks:
+      - crypto-net
+  alert-evaluator:
+    build:
+      context: .
+      dockerfile: infra/docker/dockerfiles/alert-evaluator.Dockerfile
+    container_name: crypto-alert-evaluator
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      MONGO_URI: mongodb://root:changeme@mongodb:27017
+      MONGO_DB: crypto_analytics
+      INPUT_TOPIC: gold-ohlcv
+      OUTPUT_TOPIC: alert-events
+      CONSUMER_GROUP_ID: alert-evaluator-group
+    depends_on:
+      kafka:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.5'
+        reservations:
+          memory: 128M
     restart: unless-stopped
     networks:
       - crypto-net

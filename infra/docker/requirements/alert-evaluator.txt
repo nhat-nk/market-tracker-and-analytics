@@ -1,0 +1,6 @@
+# Alert Evaluator Service: Kafka (gold-ohlcv) -> MongoDB (rules) -> Kafka (alert-events)
+# Compatible: Python 3.9-3.13
+
+confluent-kafka==2.8.0
+pymongo==4.12.1
+python-dotenv==1.1.0

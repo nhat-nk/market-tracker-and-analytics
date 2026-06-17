@@ -1,14 +1,15 @@
 # infra/docker/requirements/spark.txt
-# Python-side dependencies for PySpark jobs
-# JARs (Delta, Kafka, MongoDB connector, Hadoop-AWS) are downloaded in spark.Dockerfile
+# Spark Streaming Jobs: Kafka → Bronze/Silver/Gold (Delta Lake) → MongoDB
+# Compatible: Python 3.9–3.13
+# JARs (Delta, Kafka connector, MongoDB connector, Hadoop-AWS) are downloaded in spark.Dockerfile
 
 pyspark==3.5.2
 delta-spark==3.2.0
 
-# MongoDB: pymongo used directly in unified_streaming.py for cooldown updates
-pymongo==4.6.1
+# MongoDB: dùng trực tiếp trong unified_streaming.py cho cooldown update
+pymongo==4.12.1
 
 # Data processing
-pandas==2.0.3
-# pyarrow is required by Spark for Arrow-optimized pandas UDFs (pandas_udf)
-pyarrow==14.0.2
+pandas==2.2.3
+# pyarrow bắt buộc cho Spark Arrow-optimized pandas UDFs (pandas_udf)
+pyarrow==19.0.1
