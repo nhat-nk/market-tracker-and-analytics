@@ -11,21 +11,10 @@ Chạy:
         --end-date 2024-01-31
 """
 
-"""Flow
-Terminal (input)
-      ↓
-parse_args()
-      ↓
-args.symbols, args.interval
-      ↓
-BinanceRESTProducer(...)
-"""
-
-import argparse 
+import argparse
 import asyncio
 import json
 import logging
-import time
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional
 
@@ -43,7 +32,6 @@ from ingestion.kafka_config import (
     BINANCE_API_KEY,
     REST_REQUEST_DELAY_MS,
     REST_MAX_LIMIT,
-    get_partition_for_symbol,
     SUPPORTED_SYMBOLS,
 )
 
@@ -208,7 +196,6 @@ class BinanceRESTProducer:
                     datetime.fromtimestamp(self.end_ms / 1000, tz=timezone.utc).date())
 
         cursor_ms = self.start_ms
-        partition = get_partition_for_symbol(symbol)
         symbol_count = 0
 
         while cursor_ms < self.end_ms:
@@ -229,7 +216,6 @@ class BinanceRESTProducer:
                         topic=TOPICS["raw_ohlcv"],
                         value=value_bytes,
                         key=key_bytes,
-                        # partition=partition,
                         callback=_delivery_report,
                     )
                     symbol_count += 1

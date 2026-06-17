@@ -12,8 +12,6 @@ import asyncio
 import json
 import logging
 import signal
-import sys
-import time
 from datetime import datetime, timezone
 from typing import List, Optional
 
@@ -24,13 +22,11 @@ from ingestion.kafka_config import (
     PRODUCER_CONFIG,
     TOPICS,
     BINANCE_WS_BASE_URL,
-    BINANCE_WS_STREAMS,
     WS_RECONNECT_INITIAL_DELAY,
     WS_RECONNECT_MAX_DELAY,
     WS_RECONNECT_MULTIPLIER,
     WS_PING_INTERVAL,
     WS_PING_TIMEOUT,
-    get_partition_for_symbol,
     SUPPORTED_SYMBOLS,
 )
 
@@ -208,7 +204,6 @@ class BinanceWebSocketProducer:
         if parsed is None:
             return
 
-        partition = get_partition_for_symbol(key)
         value_bytes = json.dumps(parsed, ensure_ascii=False).encode("utf-8")
         key_bytes   = key.encode("utf-8")
 
@@ -217,7 +212,6 @@ class BinanceWebSocketProducer:
                 topic=topic,
                 value=value_bytes,
                 key=key_bytes,
-                # partition=partition,
                 callback=delivery_report,
             )
             self._msg_count += 1
