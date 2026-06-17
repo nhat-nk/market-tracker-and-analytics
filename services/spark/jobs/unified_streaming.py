@@ -15,7 +15,6 @@ import logging
 import os
 import sys
 from datetime import datetime, timezone
-import time
 
 from pyspark.sql import SparkSession, DataFrame, Window
 from pyspark.sql import functions as F
@@ -40,7 +39,6 @@ logger = logging.getLogger("UnifiedStreaming")
 # ─────────────────────────────────────────────
 KAFKA_TOPICS      = "raw-ohlcv"
 TRIGGER_INTERVAL  = "2 minutes"
-WATERMARK_DELAY   = "2 minutes"
 ALERT_TOPIC       = "alert-events"
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
@@ -235,13 +233,17 @@ def transform_silver(bronze_df: DataFrame) -> DataFrame:
 
     # Volume ratio
     vol_win = sym_win.rowsBetween(-19, 0)
-    df = df.withColumn("avg_volume_20", F.avg("volume").over(vol_win))
-    df = df.withColumn(
-        "volume_ratio",
-        F.when(
-            F.col("avg_volume_20").isNotNull() & (F.col("avg_volume_20") != 0),
-            F.col("volume") / F.col("avg_volume_20"),
-        ).otherwise(None)
+    df = (
+        df
+        .withColumn("avg_volume_20", F.avg("volume").over(vol_win))
+        .withColumn(
+            "volume_ratio",
+            F.when(
+                F.col("avg_volume_20").isNotNull() & (F.col("avg_volume_20") != 0),
+                F.col("volume") / F.col("avg_volume_20"),
+            ).otherwise(None)
+        )
+        .drop("avg_volume_20")
     )
 
     # Candle pattern

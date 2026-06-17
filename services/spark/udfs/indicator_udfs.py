@@ -13,11 +13,7 @@ import math
 from typing import Optional
 
 import pandas as pd
-from pyspark.sql import functions as F
-from pyspark.sql.types import (
-    StringType, DoubleType, BooleanType,
-    StructType, StructField,
-)
+from pyspark.sql.types import StringType, DoubleType
 from pyspark.sql.functions import udf, pandas_udf
 
 
