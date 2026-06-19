@@ -88,8 +88,8 @@ def main():
                         text += f"<b>Vol Ratio:</b> {details.get('volume_ratio', 'N/A')}x\n"
                         text += f"<b>Candle Pattern:</b> {details.get('candle_pattern', 'N/A')}"
                     except Exception:
-                        # Fallback if it's not valid JSON
-                        text += f"<b>Details:</b>\n{alert_msg_str}"
+                        import html
+                        text += f"<b>Details:</b>\n{html.escape(alert_msg_str)}"
                 
                 logger.info(f"Received alert for {symbol} - {action}. Sending to Telegram...")
                 
